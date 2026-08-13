@@ -1,0 +1,49 @@
+{
+  "_format": "hh3-sol-build-info-1",
+  "id": "solc-0_8_28-5395844ead00f82990998d381a974ddbe1485c23",
+  "solcVersion": "0.8.28",
+  "solcLongVersion": "0.8.28+commit.7893614a",
+  "compilerType": "solc",
+  "toolVersions": {
+    "hardhat": "3.13.0"
+  },
+  "userSourceNameMap": {
+    "contracts/StudentRegistrationPortal.sol": "project/contracts/StudentRegistrationPortal.sol"
+  },
+  "input": {
+    "language": "Solidity",
+    "settings": {
+      "evmVersion": "cancun",
+      "optimizer": {
+        "enabled": true,
+        "runs": 200
+      },
+      "outputSelection": {
+        "*": {
+          "": [
+            "ast"
+          ],
+          "*": [
+            "abi",
+            "evm.bytecode.linkReferences",
+            "evm.bytecode.object",
+            "evm.bytecode.opcodes",
+            "evm.bytecode.sourceMap",
+            "evm.deployedBytecode.immutableReferences",
+            "evm.deployedBytecode.linkReferences",
+            "evm.deployedBytecode.object",
+            "evm.deployedBytecode.opcodes",
+            "evm.deployedBytecode.sourceMap",
+            "evm.methodIdentifiers"
+          ]
+        }
+      },
+      "remappings": []
+    },
+    "sources": {
+      "project/contracts/StudentRegistrationPortal.sol": {
+        "content": "// SPDX-License-Identifier: MIT\npragma solidity ^0.8.24;\n\ncontract StudentRegistrationPortal {\n    struct Student {\n        uint256 id;\n        string name;\n        string course;\n        uint256 age;\n        bool isRegistered;\n    }\n\n    address public admin;\n    uint256 public studentCount;\n\n    mapping(address => Student) private students;\n    mapping(uint256 => address) private idToAddress;\n\n    error NotAdmin();\n    error AlreadyRegistered();\n    error NotRegistered();\n    error InvalidAge();\n    error EmptyName();\n\n    event StudentRegistered(\n        address indexed studentAddress,\n        uint256 indexed id,\n        string name,\n        string course\n    );\n    event StudentUpdated(address indexed studentAddress, string name, string course);\n    event StudentRemoved(address indexed studentAddress, uint256 indexed id);\n\n    modifier onlyAdmin() {\n        if (msg.sender != admin) revert NotAdmin();\n        _;\n    }\n\n    modifier onlyRegistered() {\n        if (!students[msg.sender].isRegistered) revert NotRegistered();\n        _;\n    }\n\n    constructor() {\n        admin = msg.sender;\n    }\n\n    function registerStudent(\n        string calldata _name,\n        string calldata _course,\n        uint256 _age\n    ) external {\n        if (students[msg.sender].isRegistered) revert AlreadyRegistered();\n        if (bytes(_name).length == 0) revert EmptyName();\n        if (_age == 0 || _age > 120) revert InvalidAge();\n\n        studentCount += 1;\n        uint256 newId = studentCount;\n\n        students[msg.sender] = Student({\n            id: newId,\n            name: _name,\n            course: _course,\n            age: _age,\n            isRegistered: true\n        });\n\n        idToAddress[newId] = msg.sender;\n\n        emit StudentRegistered(msg.sender, newId, _name, _course);\n    }\n\n    function updateStudent(\n        string calldata _name,\n        string calldata _course,\n        uint256 _age\n    ) external onlyRegistered {\n        if (bytes(_name).length == 0) revert EmptyName();\n        if (_age == 0 || _age > 120) revert InvalidAge();\n\n        Student storage s = students[msg.sender];\n        s.name = _name;\n        s.course = _course;\n        s.age = _age;\n\n        emit StudentUpdated(msg.sender, _name, _course);\n    }\n\n    function removeStudent(address _studentAddress) external onlyAdmin {\n        Student memory s = students[_studentAddress];\n        if (!s.isRegistered) revert NotRegistered();\n\n        delete idToAddress[s.id];\n        delete students[_studentAddress];\n\n        emit StudentRemoved(_studentAddress, s.id);\n    }\n\n    function getStudent(address _studentAddress)\n        external\n        view\n        returns (uint256 id, string memory name, string memory course, uint256 age, bool isRegistered)\n    {\n        Student memory s = students[_studentAddress];\n        return (s.id, s.name, s.course, s.age, s.isRegistered);\n    }\n\n    function getStudentById(uint256 _id) external view returns (address) {\n        return idToAddress[_id];\n    }\n\n    function isStudentRegistered(address _studentAddress) external view returns (bool) {\n        return students[_studentAddress].isRegistered;\n    }\n}"
+      }
+    }
+  }
+}
